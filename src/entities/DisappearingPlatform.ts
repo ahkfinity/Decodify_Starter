@@ -12,11 +12,12 @@ export interface DisappearingPlatformOptions {
 }
 
 /**
- * A moving platform that appears and disappears every 1.5 seconds.
+ * A moving platform whose visual appearance disappears and reappears every
+ * 1.5 seconds while keeping its physics body solid so riders stay on it.
  */
 export class DisappearingPlatform extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
-  private isSolid = true;
+  private isVisible = true;
 
   constructor(scene: GameScene, x: number, y: number, options: DisappearingPlatformOptions = {}) {
     super(scene, x, y, TEX.platform);
@@ -55,9 +56,9 @@ export class DisappearingPlatform extends Phaser.Physics.Arcade.Image {
       loop: true,
       callback: () => {
         if (!this.active) return;
-        this.isSolid = !this.isSolid;
-        this.body.enable = this.isSolid;
-        this.setAlpha(this.isSolid ? 1 : 0.16);
+        this.isVisible = !this.isVisible;
+        // Keep body.enable = true so the player stays on the platform and rides it.
+        this.setAlpha(this.isVisible ? 1 : 0);
       },
     });
   }
