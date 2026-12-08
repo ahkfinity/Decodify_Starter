@@ -61,7 +61,7 @@ export class AmmoPickup extends Phaser.Physics.Arcade.Image {
 
     if (this.amount > 1) bus.emit('toast', { text: `+${this.amount} BULLETS!` });
     if (gameState.levelAmmoCollected === FULLY_LOADED) {
-      bus.emit('toast', { text: 'Fully loaded! 20 bullets. Press SPACE to fire.' });
+      bus.emit('toast', { text: 'Fully loaded! 20 bullets. Press SHIFT to fire.' });
     }
 
     scene.tweens.killTweensOf(this);

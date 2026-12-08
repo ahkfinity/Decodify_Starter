@@ -5,7 +5,7 @@
   "theme": "winter",
   "playerStart": {"x":2,"y":13},
   "legend": {"#":"solid","=":"oneway","^":"spike","S":"spring"},
-  "hint": "Grab all 20 bullets, press SPACE to fire, jump with the Up arrow, shoot the armored bots and dodge the meteors!",
+  "hint": "Grab all 20 bullets, press SHIFT to fire, jump with SPACE, shoot the armored bots and dodge the meteors!",
   "map": [
     "............................................................................................................................",
     "............................................................................................................................",
@@ -26,7 +26,7 @@
     "#########################################....##################..........####################..................#############"
   ],
   "objects": [
-    {"type":"npc.keeper","x":3,"y":14,"name":"Quartermaster","lines":["Cold night, rookie. Grab all 20 bullets lying around here.","Press SPACE to fire (jump is Up arrow / W / Z). Armored bots need a bullet for every hit point.","Watch the sky: meteors fall once you leave the armory. Dodge the red markers!"]},
+    {"type":"npc.keeper","x":3,"y":14,"name":"Quartermaster","lines":["Cold night, rookie. Grab all 20 bullets lying around here.","Press SHIFT to fire (jump stays on SPACE / Up / W / Z). Armored bots need a bullet for every hit point.","Watch the sky: meteors fall once you leave the armory. Dodge the red markers!"]},
     {"type":"pickup.ammo","x":6,"y":14},
     {"type":"pickup.ammo","x":7,"y":14},
     {"type":"pickup.ammo","x":8,"y":14},

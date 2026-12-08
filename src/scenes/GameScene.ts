@@ -78,8 +78,6 @@ export class GameScene extends Phaser.Scene {
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
-    // Levels that hand out ammo use Space to shoot (jump stays on Up / W / Z).
-    input.spaceShoots = def.objects?.some((o) => o.type === 'pickup.ammo') ?? false;
 
     this.physics.world.gravity.y = TUNING.gravity;
 
@@ -123,6 +121,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    if (def.id === '1-4') this.showControlsPopup();
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -367,6 +366,50 @@ export class GameScene extends Phaser.Scene {
 
     this.scene.stop(SCENES.HUD);
     this.scene.start(SCENES.RESULT, result);
+  }
+
+  private showControlsPopup(): void {
+    const cx = GAME.WIDTH / 2;
+    const cy = GAME.HEIGHT / 2;
+    const bg = this.add.rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05070e, 0.7).setOrigin(0).setInteractive();
+    const box = this.add.rectangle(cx, cy, 460, 270, 0x16202e, 0.96).setStrokeStyle(2, 0x7fd7ff, 0.9);
+    const title = this.add
+      .text(cx, cy - 102, 'LEVEL 4 CONTROLS', {
+        fontFamily: GAME.FONT,
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: '#7ef2d0',
+      })
+      .setOrigin(0.5);
+    const body = this.add
+      .text(
+        cx,
+        cy - 4,
+        [
+          '← / →  or  A / D     Move',
+          'SPACE / ↑ / W / Z    Jump',
+          'SHIFT                Shoot Bullets',
+          'R                    Restart Level',
+          'P / ESC              Pause',
+        ].join('\n'),
+        { fontFamily: GAME.MONO, fontSize: '15px', color: '#ffffff', lineSpacing: 10 },
+      )
+      .setOrigin(0.5);
+    const foot = this.add
+      .text(cx, cy + 106, 'Press ENTER or click to start', {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#ffe9a8',
+      })
+      .setOrigin(0.5);
+    const popup = this.add
+      .container(0, 0, [bg, box, title, body, foot])
+      .setScrollFactor(0)
+      .setDepth(DEPTH.overlay);
+    const close = () => popup.destroy();
+    bg.on('pointerdown', close);
+    this.input.keyboard?.once('keydown-ENTER', close);
+    this.input.keyboard?.once('keydown-SPACE', close);
   }
 
   private pauseGame(): void {
