@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { createCastleInterior, setInteriorVisible } from '@/core/castleBackground';
 import { bus } from '@/core/EventBus';
+import { sound } from '@/core/sound';
 import { TEMPLE } from '@/core/templeTextures';
 import type { CastleGate } from '@/entities/CastleGate';
 import type { SealedBox } from '@/entities/SealedBox';
@@ -140,6 +141,7 @@ export class PuzzleController {
     cam.setBounds(startPx, 0, this.scene.level.widthPx - startPx, Math.max(this.scene.level.heightPx, GAME.HEIGHT));
 
     setInteriorVisible(this.interiorObjects, true);
+    sound.playMusic('castle');
   }
 
   /* ------------------------------------------------------------- puzzle */
@@ -153,9 +155,11 @@ export class PuzzleController {
       if (this.step >= this.config.sequence.length) {
         this.unlocked = true;
         this.door?.unlock();
+        sound.levelComplete();
         this.scene.cameras.main.flash(220, 180, 255, 230);
         bus.emit('toast', { text: 'Success! All three seals opened — the temple door is unlocked!' });
       } else {
+        sound.boxOpen();
         bus.emit('toast', {
           text: `Seal ${this.step} of ${this.config.sequence.length} awakened!`,
         });
@@ -166,6 +170,7 @@ export class PuzzleController {
     // Wrong sequence: show failure message and reset all boxes.
     this.step = 0;
     for (const b of this.boxes) b.resetClosed();
+    sound.puzzleFail();
     this.scene.cameras.main.shake(180, 0.008);
     bus.emit('toast', { text: 'Wrong order! All seals reset — check your map [M].' });
   }

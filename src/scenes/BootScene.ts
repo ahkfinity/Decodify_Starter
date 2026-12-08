@@ -4,6 +4,7 @@ import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
+import { sound } from '@/core/sound';
 import { createGameTextures } from '@/core/textures';
 import { createTempleTextures } from '@/core/templeTextures';
 import { PLAYER_SPEC } from '@/content/player';
@@ -85,6 +86,7 @@ export class TitleScene extends Phaser.Scene {
   create(): void {
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
+    sound.playMusic('menu');
 
     const centerX = GAME.WIDTH / 2;
 

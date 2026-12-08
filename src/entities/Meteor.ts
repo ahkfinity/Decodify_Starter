@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
+import { sound } from '@/core/sound';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -103,7 +104,10 @@ export class Meteor extends Phaser.Physics.Arcade.Image {
     });
 
     const player = scene.player;
-    if (player && Math.abs(player.x - x) < 520) scene.cameras.main.shake(110, 0.005);
+    if (player && Math.abs(player.x - x) < 520) {
+      sound.meteor();
+      scene.cameras.main.shake(110, 0.005);
+    }
 
     this.destroy();
   }

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { bus } from '@/core/EventBus';
+import { sound } from '@/core/sound';
 import { TEX } from '@/core/textures';
 import { gameState } from '@/systems/GameState';
 import type { GameScene } from '@/scenes/GameScene';
@@ -54,6 +55,7 @@ export class HeartPickup extends Phaser.Physics.Arcade.Image {
         this.collected = true;
         gameState.addLife();
         gameState.addScore(100);
+        sound.heart();
         bus.emit('toast', { text: '+1 LIFE!' });
         this.destroy();
       });

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
+import { sound } from '@/core/sound';
 import { WORLDS, type World } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
@@ -30,6 +31,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cards = [];
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
+    sound.playMusic('menu');
 
     this.add
       .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
@@ -195,6 +197,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private move(delta: number): void {
+    sound.uiClick();
     this.select(this.selected + delta);
   }
 

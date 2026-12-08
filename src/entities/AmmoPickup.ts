@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { bus } from '@/core/EventBus';
+import { sound } from '@/core/sound';
 import { TEX } from '@/core/textures';
 import { gameState } from '@/systems/GameState';
 import type { GameScene } from '@/scenes/GameScene';
@@ -58,6 +59,7 @@ export class AmmoPickup extends Phaser.Physics.Arcade.Image {
 
     gameState.addAmmo(this.amount);
     gameState.addScore(5 * this.amount);
+    sound.ammo();
 
     if (this.amount > 1) bus.emit('toast', { text: `+${this.amount} BULLETS!` });
     if (gameState.levelAmmoCollected === FULLY_LOADED) {
