@@ -19,6 +19,14 @@ export const TEX = {
   npc: 'npc',
   coin: 'coin',
   heart: 'heart',
+  ammo: 'ammo',
+  bullet: 'bullet',
+  meteor: 'meteor',
+  advbot: 'advbot',
+  tileSnow: 'tile-snow',
+  tileFrozen: 'tile-frozen',
+  tileOnewayIce: 'tile-oneway-ice',
+  platformIce: 'platform-ice',
   crate: 'crate',
   goal: 'goal',
   spring: 'spring',
@@ -34,9 +42,9 @@ export const TEX = {
 export const HERO_FRAME_SIZE = 32;
 export const HERO_FRAME_COUNT = 8;
 
-type Ctx = CanvasRenderingContext2D;
+export type Ctx = CanvasRenderingContext2D;
 
-function makeCanvas(
+export function makeCanvas(
   scene: Phaser.Scene,
   key: string,
   width: number,
@@ -52,7 +60,7 @@ function makeCanvas(
   texture.refresh();
 }
 
-function rounded(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
+export function rounded(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
@@ -63,7 +71,7 @@ function rounded(ctx: Ctx, x: number, y: number, w: number, h: number, r: number
   ctx.closePath();
 }
 
-function circle(ctx: Ctx, x: number, y: number, r: number): void {
+export function circle(ctx: Ctx, x: number, y: number, r: number): void {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.closePath();
@@ -472,6 +480,282 @@ function drawHero(ctx: Ctx): void {
 
 /* ------------------------------------------------------------------- entry */
 
+/* ------------------------------------------------------------ winter set */
+
+function drawFrozenDirt(ctx: Ctx): void {
+  ctx.fillStyle = '#4d5a78';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+  ctx.fillRect(0, 22, 32, 10);
+
+  const rand = seededRandom(21);
+  ctx.fillStyle = 'rgba(10, 18, 40, 0.28)';
+  for (let i = 0; i < 8; i++) {
+    ctx.fillRect(Math.floor(rand() * 28), 8 + Math.floor(rand() * 22), 4, 2);
+  }
+  ctx.fillStyle = 'rgba(190, 235, 255, 0.35)';
+  for (let i = 0; i < 7; i++) {
+    ctx.fillRect(Math.floor(rand() * 28), 4 + Math.floor(rand() * 24), 2, 2);
+  }
+  // ice veins
+  ctx.strokeStyle = 'rgba(190, 235, 255, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(4, 14);
+  ctx.lineTo(13, 19);
+  ctx.lineTo(10, 28);
+  ctx.moveTo(22, 12);
+  ctx.lineTo(27, 21);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(8, 14, 32, 0.35)';
+  ctx.strokeRect(0.5, 0.5, 31, 31);
+}
+
+function drawSnowTop(ctx: Ctx): void {
+  drawFrozenDirt(ctx);
+
+  // snow blanket with a soft wavy lower edge
+  ctx.fillStyle = '#f6fbff';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(32, 0);
+  ctx.lineTo(32, 9);
+  ctx.quadraticCurveTo(26, 14, 20, 9);
+  ctx.quadraticCurveTo(14, 5, 8, 10);
+  ctx.quadraticCurveTo(4, 13, 0, 9);
+  ctx.closePath();
+  ctx.fill();
+
+  // blue shading under the snow
+  ctx.fillStyle = '#c5def2';
+  ctx.fillRect(0, 7, 32, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 32, 3);
+
+  // little icicles
+  ctx.fillStyle = '#bfe6ff';
+  [5, 15, 25].forEach((x, i) => {
+    ctx.beginPath();
+    ctx.moveTo(x, 10);
+    ctx.lineTo(x + 3, 10);
+    ctx.lineTo(x + 1.5, 16 + (i % 2) * 3);
+    ctx.closePath();
+    ctx.fill();
+  });
+}
+
+function drawIceOneway(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#7ec4e8';
+  ctx.fillRect(0, 6, 32, 8);
+  ctx.fillStyle = '#d6f3ff';
+  ctx.fillRect(0, 6, 32, 3);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 5, 32, 2);
+  ctx.fillStyle = 'rgba(20, 50, 90, 0.25)';
+  ctx.fillRect(0, 12, 32, 2);
+  ctx.fillStyle = 'rgba(190, 235, 255, 0.85)';
+  ctx.beginPath();
+  ctx.moveTo(6, 14);
+  ctx.lineTo(10, 14);
+  ctx.lineTo(8, 19);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(22, 14);
+  ctx.lineTo(26, 14);
+  ctx.lineTo(24, 18);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawIcePlatform(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 96, 24);
+  ctx.fillStyle = '#5da8d6';
+  rounded(ctx, 0, 2, 96, 18, 6);
+  ctx.fill();
+  ctx.fillStyle = '#9edcf6';
+  rounded(ctx, 2, 3, 92, 11, 5);
+  ctx.fill();
+  // snow cap
+  ctx.fillStyle = '#ffffff';
+  rounded(ctx, 0, 1, 96, 6, 3);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(15, 45, 85, 0.3)';
+  ctx.fillRect(4, 17, 88, 3);
+  // ice crystals
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  [14, 44, 74].forEach((x) => {
+    ctx.beginPath();
+    ctx.moveTo(x, 20);
+    ctx.lineTo(x + 4, 20);
+    ctx.lineTo(x + 2, 24);
+    ctx.closePath();
+    ctx.fill();
+  });
+}
+
+/* ------------------------------------------------------------ combat set */
+
+function drawBullet(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 16, 8);
+  // hot trail
+  const trail = ctx.createLinearGradient(0, 0, 8, 0);
+  trail.addColorStop(0, 'rgba(255, 140, 30, 0)');
+  trail.addColorStop(1, 'rgba(255, 140, 30, 0.9)');
+  ctx.fillStyle = trail;
+  ctx.fillRect(0, 2, 9, 4);
+  // slug
+  ctx.fillStyle = '#ffd166';
+  rounded(ctx, 5, 1, 10, 6, 3);
+  ctx.fill();
+  ctx.fillStyle = '#fff6cf';
+  ctx.fillRect(8, 2, 5, 2);
+  ctx.fillStyle = '#c98a12';
+  ctx.fillRect(5, 5, 6, 2);
+}
+
+function drawAmmo(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  // soft pickup glow
+  const glow = ctx.createRadialGradient(12, 12, 2, 12, 12, 12);
+  glow.addColorStop(0, 'rgba(126, 242, 208, 0.55)');
+  glow.addColorStop(1, 'rgba(126, 242, 208, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 24, 24);
+  // brass casing
+  ctx.fillStyle = '#d9a441';
+  rounded(ctx, 8, 11, 8, 10, 1.5);
+  ctx.fill();
+  ctx.fillStyle = '#f3cf7a';
+  ctx.fillRect(9, 12, 2, 8);
+  ctx.fillStyle = '#8a5a12';
+  ctx.fillRect(8, 19, 8, 2);
+  // copper tip
+  ctx.fillStyle = '#c2693a';
+  ctx.beginPath();
+  ctx.moveTo(8, 11);
+  ctx.lineTo(16, 11);
+  ctx.lineTo(12, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#e8956b';
+  ctx.beginPath();
+  ctx.moveTo(9, 11);
+  ctx.lineTo(11, 11);
+  ctx.lineTo(12, 5);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawAdvancedBot(ctx: Ctx): void {
+  // two 32x32 frames side by side
+  ctx.clearRect(0, 0, 64, 32);
+  const frame = (ox: number, bob: number, footShift: number) => {
+    // antenna
+    ctx.strokeStyle = '#8fa3c2';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + 16, 6 + bob);
+    ctx.lineTo(ox + 16, 1 + bob);
+    ctx.stroke();
+    circle(ctx, ox + 16, 2 + bob, 2);
+    ctx.fillStyle = '#ff3b5c';
+    ctx.fill();
+
+    // armored body
+    ctx.fillStyle = '#34425c';
+    rounded(ctx, ox + 4, 7 + bob, 24, 20, 6);
+    ctx.fill();
+    ctx.fillStyle = '#5f7799';
+    rounded(ctx, ox + 6, 8 + bob, 20, 8, 4);
+    ctx.fill();
+
+    // shoulder spikes
+    ctx.fillStyle = '#9fb4cc';
+    ctx.beginPath();
+    ctx.moveTo(ox + 4, 12 + bob);
+    ctx.lineTo(ox + 0, 8 + bob);
+    ctx.lineTo(ox + 5, 17 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ox + 28, 12 + bob);
+    ctx.lineTo(ox + 32, 8 + bob);
+    ctx.lineTo(ox + 27, 17 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // glowing visor
+    ctx.fillStyle = '#10151f';
+    rounded(ctx, ox + 7, 13 + bob, 18, 7, 3);
+    ctx.fill();
+    ctx.fillStyle = '#ff3b5c';
+    rounded(ctx, ox + 9, 15 + bob, 14, 3, 1.5);
+    ctx.fill();
+    ctx.fillStyle = '#ffd0d8';
+    ctx.fillRect(ox + 11, 16 + bob, 3, 1);
+
+    // chest plate line
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.fillRect(ox + 9, 22 + bob, 14, 1);
+
+    // feet
+    ctx.fillStyle = '#1c2434';
+    rounded(ctx, ox + 6 + footShift, 27, 8, 4, 2);
+    ctx.fill();
+    rounded(ctx, ox + 18 - footShift, 27, 8, 4, 2);
+    ctx.fill();
+  };
+  frame(0, 0, 1);
+  frame(32, 1, -1);
+}
+
+function drawMeteor(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 48);
+  // fire trail pointing up (the head is at the bottom, so it can fall downward)
+  const trail = ctx.createLinearGradient(0, 0, 0, 34);
+  trail.addColorStop(0, 'rgba(255, 210, 90, 0)');
+  trail.addColorStop(0.6, 'rgba(255, 140, 40, 0.6)');
+  trail.addColorStop(1, 'rgba(255, 90, 30, 0.95)');
+  ctx.fillStyle = trail;
+  ctx.beginPath();
+  ctx.moveTo(16, 0);
+  ctx.lineTo(26, 32);
+  ctx.lineTo(6, 32);
+  ctx.closePath();
+  ctx.fill();
+
+  // glow
+  const glow = ctx.createRadialGradient(16, 34, 2, 16, 34, 15);
+  glow.addColorStop(0, 'rgba(255, 190, 80, 0.9)');
+  glow.addColorStop(1, 'rgba(255, 110, 30, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 18, 32, 30);
+
+  // rocky head
+  circle(ctx, 16, 34, 10);
+  ctx.fillStyle = '#ff8a2a';
+  ctx.fill();
+  circle(ctx, 16, 34, 8);
+  ctx.fillStyle = '#4a2e22';
+  ctx.fill();
+  ctx.fillStyle = '#2e1b14';
+  circle(ctx, 13, 32, 2.2);
+  ctx.fill();
+  circle(ctx, 19, 37, 2.6);
+  ctx.fill();
+  circle(ctx, 18, 31, 1.4);
+  ctx.fill();
+  // hot rim light
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(16, 34, 8.5, Math.PI * 0.05, Math.PI * 0.95);
+  ctx.stroke();
+}
+
 export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
   makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
@@ -485,6 +769,14 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.advbot, 64, 32, drawAdvancedBot);
+  makeCanvas(scene, TEX.tileFrozen, 32, 32, drawFrozenDirt);
+  makeCanvas(scene, TEX.tileSnow, 32, 32, drawSnowTop);
+  makeCanvas(scene, TEX.tileOnewayIce, 32, 32, drawIceOneway);
+  makeCanvas(scene, TEX.platformIce, 96, 24, drawIcePlatform);
+  makeCanvas(scene, TEX.bullet, 16, 8, drawBullet);
+  makeCanvas(scene, TEX.ammo, 24, 24, drawAmmo);
+  makeCanvas(scene, TEX.meteor, 32, 48, drawMeteor);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
@@ -498,6 +790,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
   addStripFrames(scene, TEX.walker, 2, 32);
+  addStripFrames(scene, TEX.advbot, 2, 32);
 }
 
 function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {

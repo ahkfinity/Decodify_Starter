@@ -14,6 +14,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   alive = true;
   points = 100;
+  /** When false, jumping on top of this enemy hurts the player instead of killing it. */
+  stompable = true;
   /** How fast the enemy patrols, px/s. */
   speed = 60;
 
@@ -31,6 +33,15 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   protected abstract tick(time: number, delta: number): void;
+
+  /**
+   * Hit by a bullet. Returns true when this hit killed the enemy.
+   * Tougher enemies override this to soak up several bullets.
+   */
+  takeHit(_damage = 1): boolean {
+    this.kill();
+    return true;
+  }
 
   /** Stomped: flatten, fade, then remove. */
   kill(): void {

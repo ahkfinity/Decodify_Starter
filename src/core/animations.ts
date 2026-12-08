@@ -25,6 +25,17 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
     6,
     -1,
   );
+
+  create(
+    scene,
+    'advbot-walk',
+    [
+      { key: TEX.advbot, frame: 0 },
+      { key: TEX.advbot, frame: 1 },
+    ],
+    8,
+    -1,
+  );
 }
 
 function create(

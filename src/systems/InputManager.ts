@@ -10,6 +10,8 @@ const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+/** On levels with ammo, Space fires instead of jumping (see `spaceShoots`). */
+const JUMP_KEYS_WITHOUT_SPACE = ['KeyZ', 'KeyW', 'ArrowUp'];
 
 const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
 
@@ -17,6 +19,12 @@ class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
   private touch = { left: false, right: false, jump: false };
+  /** Set per level by GameScene: when true, Space fires bullets and no longer jumps. */
+  spaceShoots = false;
+
+  private get jumpKeys(): string[] {
+    return this.spaceShoots ? JUMP_KEYS_WITHOUT_SPACE : JUMP_KEYS;
+  }
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -30,7 +38,7 @@ class InputManager {
       event.preventDefault();
       if (event.repeat) return;
       this.held.add(event.code);
-      if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (this.jumpKeys.includes(event.code)) this.jumpQueued = true;
     }
   };
 
@@ -60,7 +68,12 @@ class InputManager {
 
   /** True while a jump button is held — used for variable jump height. */
   get jumpHeld(): boolean {
-    return this.touch.jump || JUMP_KEYS.some((k) => this.held.has(k));
+    return this.touch.jump || this.jumpKeys.some((k) => this.held.has(k));
+  }
+
+  /** True while Space is held on a level where Space fires. */
+  get fireHeld(): boolean {
+    return this.spaceShoots && this.held.has('Space');
   }
 
   /**

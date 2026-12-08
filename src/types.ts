@@ -30,6 +30,8 @@ export interface SpawnSpec {
  * See docs/LEVEL_FORMAT.md for a guided tour.
  */
 export interface LevelDef {
+  /** Optional castle + puzzle setup (used by level 1-3, The Three Sealed Boxes). */
+  puzzle?: PuzzleConfig;
   id: string;
   world: number;
   name: string;
@@ -49,7 +51,22 @@ export interface LevelDef {
   hint?: string;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'winter' | 'forest' | 'castle';
+
+/**
+ * A level that ends inside a castle room with a box puzzle.
+ * The room is part of the same map, to the right of the outdoor road.
+ */
+export interface PuzzleConfig {
+  /** First tile column of the castle room (the outdoor road ends before it). */
+  interiorStartX: number;
+  /** Where the player appears when they walk into the castle, in tile units. */
+  interiorSpawn: TilePoint;
+  /** Box ids in the order they must be opened. */
+  sequence: string[];
+  /** The clue lines written on the map. */
+  clues: string[];
+}
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
@@ -76,6 +93,7 @@ export interface GameEvents {
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
   toast: { text: string };
+  'ammo:changed': { ammo: number };
   'tuning:changed': { key: string; value: number };
 }
 

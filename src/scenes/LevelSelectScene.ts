@@ -77,31 +77,56 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.select(0);
 
-    this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
-    this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
-    this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
-    this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
-    this.input.keyboard?.on('keydown-U', () => {
-      save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
-      this.scene.restart();
-    });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
-    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
-      const match = /^Digit([1-9])$/.exec(event.code);
-      if (!match) return;
-      const index = Number(match[1]) - 1;
-      if (index < this.cards.length) {
-        this.select(index);
-        this.startSelected();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      switch (event.code) {
+        case 'ArrowLeft':
+        case 'KeyA':
+          event.preventDefault();
+          this.move(-1);
+          break;
+        case 'ArrowRight':
+        case 'KeyD':
+          event.preventDefault();
+          this.move(1);
+          break;
+        case 'Enter':
+        case 'Space':
+          event.preventDefault();
+          this.startSelected();
+          break;
+        case 'KeyU':
+          event.preventDefault();
+          save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+          this.scene.restart();
+          break;
+        case 'Escape':
+          event.preventDefault();
+          this.scene.start(SCENES.TITLE);
+          break;
+        default: {
+          const match = /^Digit([1-9])$/.exec(event.code);
+          if (!match) break;
+          const index = Number(match[1]) - 1;
+          if (index < this.cards.length) {
+            this.select(index);
+            this.startSelected();
+          }
+        }
       }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    this.events.once('shutdown', () => {
+      window.removeEventListener('keydown', onKeyDown);
     });
   }
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 230;
+    const width = world.levels.length > 3 ? 200 : 230;
     const height = 168;
-    const gap = 34;
+    const gap = world.levels.length > 3 ? 22 : 34;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 

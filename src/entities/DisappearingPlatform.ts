@@ -20,7 +20,7 @@ export class DisappearingPlatform extends Phaser.Physics.Arcade.Image {
   private isVisible = true;
 
   constructor(scene: GameScene, x: number, y: number, options: DisappearingPlatformOptions = {}) {
-    super(scene, x, y, TEX.platform);
+    super(scene, x, y, scene.levelDef?.theme === 'winter' ? TEX.platformIce : TEX.platform);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDepth(DEPTH.platforms);

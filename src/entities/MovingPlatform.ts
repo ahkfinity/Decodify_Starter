@@ -24,7 +24,7 @@ export class MovingPlatform extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
   constructor(scene: GameScene, x: number, y: number, options: MovingPlatformOptions = {}) {
-    super(scene, x, y, TEX.platform);
+    super(scene, x, y, scene.levelDef?.theme === 'winter' ? TEX.platformIce : TEX.platform);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setDepth(DEPTH.platforms);

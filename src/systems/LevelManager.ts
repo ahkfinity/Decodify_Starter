@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
+import { TEMPLE } from '@/core/templeTextures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
@@ -90,13 +91,26 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
-              .setDepth(DEPTH.tiles);
+            let key: string = exposedTop ? TEX.tileGrass : TEX.tileDirt;
+            if (this.def.theme === 'winter') {
+              key = exposedTop ? TEX.tileSnow : TEX.tileFrozen;
+            } else if (this.def.puzzle) {
+              const inside = x >= this.def.puzzle.interiorStartX;
+              key = inside
+                ? exposedTop
+                  ? TEMPLE.tileStoneTop
+                  : TEMPLE.tileStone
+                : exposedTop
+                  ? TEMPLE.tileRoadTop
+                  : TEMPLE.tileRoad;
+            }
+            this.scene.add.image(px, py, key).setDepth(DEPTH.tiles);
             break;
           }
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            this.scene.add
+              .image(px, py, this.def.theme === 'winter' ? TEX.tileOnewayIce : TEX.tileOneway)
+              .setDepth(DEPTH.oneway);
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));

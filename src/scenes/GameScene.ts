@@ -6,6 +6,7 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import { Bullet } from '@/entities/Bullet';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -16,6 +17,7 @@ import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
+import { PuzzleController } from '@/systems/PuzzleController';
 import { save } from '@/systems/SaveManager';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
@@ -27,6 +29,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  bullets: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
@@ -45,9 +48,12 @@ export class GameScene extends Phaser.Scene {
   level!: LevelManager;
   player!: Player;
   levelDef!: LevelDef;
+  puzzle?: PuzzleController;
 
   private finished = false;
   private dying = false;
+  private nextShotAt = 0;
+  private nextEmptyToastAt = 0;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -67,14 +73,18 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.nextShotAt = 0;
+    this.nextEmptyToastAt = 0;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
+    // Levels that hand out ammo use Space to shoot (jump stays on Up / W / Z).
+    input.spaceShoots = def.objects?.some((o) => o.type === 'pickup.ammo') ?? false;
 
     this.physics.world.gravity.y = TUNING.gravity;
 
     const theme = resolveTheme(def.theme);
-    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
+    createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE, def.theme);
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
@@ -83,10 +93,15 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      bullets: this.physics.add.group({ allowGravity: false }),
     };
 
     this.level = new LevelManager(this, def);
+    this.puzzle = def.puzzle ? new PuzzleController(this, def.puzzle) : undefined;
     this.level.build();
+    if (this.puzzle && this.level.goal) {
+      this.level.goal.setVisible(false);
+    }
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
@@ -113,6 +128,8 @@ export class GameScene extends Phaser.Scene {
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
+      this.puzzle?.destroy();
+      this.puzzle = undefined;
     });
   }
 
@@ -125,7 +142,9 @@ export class GameScene extends Phaser.Scene {
     if (this.finished || this.dying) return;
 
     this.player.update(time, delta);
+    if (input.fireHeld) this.fireBullet();
     this.carryRiders();
+    this.puzzle?.update();
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -144,6 +163,14 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+
+    // Bullets stop on solid ground and hurt enemies.
+    this.physics.add.collider(this.groups.bullets, this.level.solids, (bullet) => {
+      (bullet as Bullet).impact();
+    });
+    this.physics.add.overlap(this.groups.bullets, this.groups.enemies, (bullet, object) => {
+      this.handleBulletHit(bullet as Bullet, object as Enemy);
+    });
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
@@ -172,6 +199,10 @@ export class GameScene extends Phaser.Scene {
 
     if (this.level.goal) {
       this.physics.add.overlap(this.player, this.level.goal, () => {
+        if (this.puzzle && !this.puzzle.unlocked) {
+          this.puzzle.notifyLockedDoor();
+          return;
+        }
         this.completeLevel();
       });
     }
@@ -179,6 +210,11 @@ export class GameScene extends Phaser.Scene {
 
   private bindKeys(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
+    this.input.keyboard?.on('keydown-E', () => this.puzzle?.interact());
+    this.input.keyboard?.on('keydown-M', () => this.puzzle?.toggleMap());
+    this.input.keyboard?.on('keydown-F', () => this.fireBullet());
+    this.input.keyboard?.on('keydown-X', () => this.fireBullet());
+    this.input.keyboard?.on('keydown-J', () => this.fireBullet());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
@@ -201,7 +237,8 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.alive) return;
 
     const player = this.player;
-    const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
+    const stomping =
+      enemy.stompable && player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
 
     if (stomping) {
       enemy.kill();
@@ -215,6 +252,47 @@ export class GameScene extends Phaser.Scene {
     if (!player.hurt(enemy.x, this.time.now)) return;
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
+  }
+
+  /** Fire a bullet in the direction the player is facing. Costs one ammo. */
+  fireBullet(): void {
+    if (this.finished || this.dying || !this.player || this.player.dead) return;
+    if (this.time.now < this.nextShotAt) return;
+
+    if (!gameState.useAmmo()) {
+      // Only nag once the player has actually found ammo this level.
+      if (gameState.levelAmmoCollected > 0 && this.time.now > this.nextEmptyToastAt) {
+        this.nextEmptyToastAt = this.time.now + 1800;
+        bus.emit('toast', { text: 'Out of bullets! Find more ammo.' });
+      }
+      return;
+    }
+
+    this.nextShotAt = this.time.now + 170;
+    const dir = this.player.direction;
+    new Bullet(this, this.player.x + dir * 20, this.player.y - 2, dir);
+    this.burst(this.player.x + dir * 20, this.player.y - 2, 0xffd166, 3);
+    this.player.body.setVelocityX(this.player.body.velocity.x - dir * 30);
+  }
+
+  private handleBulletHit(bullet: Bullet, enemy: Enemy): void {
+    if (!bullet.active || !enemy.alive) return;
+    bullet.impact();
+    const killed = enemy.takeHit(1);
+    this.burst(enemy.x, enemy.y - 4, killed ? 0x9a6cff : 0xffd166, killed ? 10 : 4);
+    if (killed) {
+      gameState.addScore(enemy.points);
+      this.cameras.main.shake(70, 0.0035);
+    }
+  }
+
+  /** Hurt the player from a source at `fromX` (meteors, etc). Returns true if it landed. */
+  damagePlayer(fromX: number): boolean {
+    if (this.finished || this.dying) return false;
+    if (!this.player.hurt(fromX, this.time.now)) return false;
+    this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
+    if (!gameState.loseLife()) this.gameOver();
+    return true;
   }
 
   private handleSpring(spring: Spring): void {
