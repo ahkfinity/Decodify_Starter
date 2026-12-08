@@ -39,7 +39,12 @@ class GameState {
     this.score += points;
     bus.emit('score:changed', { score: this.score });
   }
-
+  
+    addLife(): void {
+    this.lives += 1;
+    bus.emit('lives:changed', { lives: this.lives });
+  }
+  
   /** Returns true when the player still has lives left. */
   loseLife(): boolean {
     this.lives = Math.max(0, this.lives - 1);

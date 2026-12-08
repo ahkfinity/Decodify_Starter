@@ -18,6 +18,8 @@ export const TEX = {
   walker: 'walker',
   npc: 'npc',
   coin: 'coin',
+  heart: 'heart',
+  crate: 'crate',
   goal: 'goal',
   spring: 'spring',
   spike: 'spike',
@@ -208,6 +210,47 @@ function drawCoin(ctx: Ctx): void {
   ctx.stroke();
   ctx.fillStyle = '#b8790a';
   ctx.fillRect(11, 7, 2, 10);
+}
+
+function drawCrate(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+  ctx.fillStyle = '#c97b36';
+  rounded(ctx, 1, 1, 30, 30, 4);
+  ctx.fill();
+
+  ctx.strokeStyle = '#6e3b14';
+  ctx.lineWidth = 2;
+  rounded(ctx, 1, 1, 30, 30, 4);
+  ctx.stroke();
+
+  // Inner panel + heart emblem
+  ctx.fillStyle = '#e59f56';
+  ctx.fillRect(5, 5, 22, 22);
+  ctx.fillStyle = '#ff4d6d';
+  ctx.fillRect(11, 11, 4, 4);
+  ctx.fillRect(17, 11, 4, 4);
+  ctx.fillRect(10, 14, 12, 4);
+  ctx.fillRect(12, 18, 8, 3);
+  ctx.fillRect(14, 21, 4, 2);
+}
+
+function drawHeart(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  ctx.fillStyle = '#ff4d6d';
+  circle(ctx, 8, 8, 5);
+  ctx.fill();
+  circle(ctx, 16, 8, 5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(3.5, 10);
+  ctx.lineTo(12, 20);
+  ctx.lineTo(20.5, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ffccd5';
+  circle(ctx, 7, 7, 1.8);
+  ctx.fill();
 }
 
 function drawGoal(ctx: Ctx): void {
@@ -437,6 +480,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
+  makeCanvas(scene, TEX.crate, 32, 32, drawCrate);
+  makeCanvas(scene, TEX.heart, 24, 24, drawHeart);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
